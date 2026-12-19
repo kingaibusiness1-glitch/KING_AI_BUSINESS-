@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>King AI Business — منصة الأعمال الذكية</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#d4af37" />
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #121a30; --surface-2: #192442;
+      --text: #f3f6ff; --muted: #9fb0d6; --primary: #d4af37;
+      --primary-text: #0b1020; --border: rgba(255,255,255,0.12); --radius: 14px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; padding: 12px 18px;
+      background: rgba(18,26,48,0.96); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--primary); border: 1px solid var(--border); }
+    .controls, .row, .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 0.9rem; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--primary); color: var(--primary-text); border: none; }
+    button.ok { background: rgba(34,197,94,0.2); color: #86efac; border-color: rgba(34,197,94,0.45); }
+    button.danger { background: rgba(239,68,68,0.2); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+    .container { max-width: 1220px; margin: 18px auto; padding: 0 14px 48px; }
+    .tabs { margin-bottom: 16px; }
+    .tab.active { background: var(--primary); color: var(--primary-text); border-color: transparent; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .kpi-title { color: var(--muted); font-size: 0.82rem; }
+    .kpi-val { font-size: 1.3rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: start; }
+    .hidden { display: none; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; }
+    .pill.ok { background: rgba(34,197,94,0.2); color: #86efac; }
+    .pill.warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .pill.bad { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .chat-box { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .msg { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); white-space: pre-wrap; }
+    .msg.user { border-color: var(--primary); }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>King AI Business</span>
+      <span class="badge" id="sectorBadge">متعدد القطاعات</span>
+      <span class="badge" id="syncBadge">طابور: 0</span>
+    </div>
+    <div class="controls">
+      <input id="tenantInput" placeholder="معرّف المنشأة (Tenant ID)" style="width:170px" />
+      <select id="sectorSelect"></select>
+      <select id="roleSelect">
+        <option value="owner">مالك المنشأة</option>
+        <option value="staff">موظف مفوّض</option>
+        <option value="admin">إدارة المنصة</option>
+      </select>
+      <button onclick="toggleLang()">EN / عربي</button>
+      <button onclick="syncNow()">مزامنة سحابية</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="dash">اللوحة والأرباح</button>
+      <button class="tab" data-tab="inv">المخزون والانتهاء</button>
+      <button class="tab" data-tab="debts">الديون والدائنون</button>
+      <button class="tab" data-tab="staff">الموظفون والرقابة</button>
+      <button class="tab" data-tab="ai">موظف AI</button>
+      <button class="tab" data-tab="sub">الاشتراك والاعتماد</button>
+      <button class="tab" data-tab="backup">النسخ والثيم والربط</button>
+    </div>
+
+    <section id="tab-dash" class="card">
+      <h3>الأرباح والمبيعات</h3>
+      <div class="grid">
+        <div class="card"><div class="kpi-title">ربح اليوم</div><div class="kpi-val" id="kpiDay">0</div></div>
+        <div class="card"><div class="kpi-title">ربح الشهر</div><div class="kpi-val" id="kpiMonth">0</div></div>
+        <div class="card"><div class="kpi-title">ربح السنة</div><div class="kpi-val" id="kpiYear">0</div></div>
+        <div class="card"><div class="kpi-title">الديون المتبقية</div><div class="kpi-val" id="kpiDebt">0</div></div>
+      </div>
+      <div class="row">
+        <input id="saleItem" placeholder="الصنف / الخدمة" />
+        <input id="saleQty" type="number" min="1" value="1" style="width:90px" />
+        <input id="salePrice" type="number" min="0" placeholder="سعر البيع" style="width:120px" />
+        <input id="saleCost" type="number" min="0" placeholder="التكلفة" style="width:120px" />
+        <select id="saleType"><option value="cash">نقد</option><option value="debt">آجل</option></select>
+        <input id="saleCustomer" placeholder="اسم العميل (للآجل)" />
+        <button class="primary" onclick="addSale()">تسجيل عملية</button>
+      </div>
+      <table><thead><tr><th>الوقت</th><th>البند</th><th>الكمية</th><th>النوع</th><th class="profit-col">الربح</th></tr></thead><tbody id="salesBody"></tbody></table>
+    </section>
+
+    <section id="tab-inv" class="card hidden">
+      <h3>المخزون وتواريخ الانتهاء</h3>
+      <div class="row">
+        <input id="prodName" placeholder="اسم الصنف" />
+        <input id="prodQty" type="number" min="0" placeholder="الكمية" style="width:100px" />
+        <input id="prodMin" type="number" min="0" value="5" placeholder="حد التنبيه" style="width:100px" />
+        <input id="prodExpiry" type="date" />
+        <button class="primary" onclick="addProduct()">إضافة</button>
+      </div>
+      <table><thead><tr><th>الصنف</th><th>المتبقي</th><th>الانتهاء</th><th>الحالة</th></tr></thead><tbody id="invBody"></tbody></table>
+    </section>
+
+    <section id="tab-debts" class="card hidden">
+      <h3>الديون ومتابعة الدائنين والمدينين</h3>
+      <div class="row">
+        <input id="debtPerson" placeholder="الاسم / الجهة" />
+        <select id="debtKind"><option value="receivable">لنا (مدين)</option><option value="payable">علينا (دائن)</option></select>
+        <input id="debtTotal" type="number" min="0" placeholder="الإجمالي" style="width:120px" />
+        <input id="debtDue" type="date" />
+        <button class="primary" onclick="addDebt()">إضافة قيد</button>
+      </div>
+      <table><thead><tr><th>الجهة</th><th>النوع</th><th>المتبقي</th><th>الاستحقاق</th><th>إجراء</th></tr></thead><tbody id="debtsBody"></tbody></table>
+    </section>
+
+    <section id="tab-staff" class="card hidden">
+      <h3>تفويض الموظفين وسجل الرقابة</h3>
+      <div class="row">
+        <input id="staffName" placeholder="اسم الموظف" />
+        <select id="staffPerm"><option value="sales_only">مبيعات ومخزون (إخفاء الأرباح)</option><option value="manager">مشرف</option></select>
+        <button class="primary" onclick="addStaff()">تفويض</button>
+      </div>
+      <div id="staffList" class="muted" style="margin:10px 0"></div>
+      <table><thead><tr><th>الوقت</th><th>الدور</th><th>الإجراء</th></tr></thead><tbody id="auditBody"></tbody></table>
+    </section>
+
+    <section id="tab-ai" class="card hidden">
+      <h3>موظف AI الخاص بالمنشأة</h3>
+      <div class="row">
+        <input id="geminiKey" type="password" placeholder="Gemini API Key (اختياري)" style="min-width:250px" />
+        <button onclick="saveCloudConfig()">حفظ</button>
+      </div>
+      <div class="chat-box" id="chatBox"></div>
+      <div class="row">
+        <input id="aiInput" placeholder="اسأل عن الربح، النواقص، الانتهاء، أو الديون..." style="flex:1" />
+        <button class="primary" onclick="askAI()">إرسال</button>
+      </div>
+    </section>
+
+    <section id="tab-sub" class="card hidden">
+      <h3>الاشتراكات والاعتماد اليدوي</h3>
+      <div class="row">
+        <input id="subOrg" placeholder="اسم المنشأة" />
+        <select id="subTier"><option>Regular</option><option>Silver</option><option>Gold</option><option>Enterprise</option></select>
+        <select id="subCycle"><option value="daily">يومي</option><option value="weekly">أسبوعي</option><option value="monthly">شهري</option><option value="yearly">سنوي</option></select>
+        <select id="subMethod"><option>Jawali</option><option>Jaib</option><option>Floosak</option><option>OneCash</option><option>Al-Kuraimi</option><option>International Card / Wire</option></select>
+        <input id="subRef" placeholder="رقم المرجع الفريد" />
+        <button class="primary" onclick="submitSubscription()">إرسال للمراجعة</button>
+      </div>
+      <table><thead><tr><th>المنشأة</th><th>الباقة</th><th>الوسيلة</th><th>المرجع</th><th>الحالة</th><th>القرار</th></tr></thead><tbody id="subBody"></tbody></table>
+    </section>
+
+    <section id="tab-backup" class="card hidden">
+      <h3>النسخ الاحتياطي، الاستعادة، الثيم، وSupabase</h3>
+      <div class="row">
+        <button class="ok" onclick="exportBackup()">تصدير JSON</button>
+        <label style="cursor:pointer;padding:8px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2)">
+          استعادة JSON <input type="file" accept=".json" onchange="restoreBackup(event)" hidden />
+        </label>
+        <input id="themeColor" type="color" value="#d4af37" onchange="applyTheme(this.value)" />
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="sbUrl" placeholder="Supabase URL" style="min-width:240px" />
+        <input id="sbKey" type="password" placeholder="Supabase Anon Key" style="min-width:240px" />
+        <button onclick="saveCloudConfig()">حفظ الربط</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SECTORS = [
+      "بقالة / سوبرماركت / هايبر", "مطعم / كافيه / حلويات / آيسكريم", "ملابس / أحذية / صوالين",
+      "عقارات / مقاولات", "ورش فنية / ميكانيك / ألمنيوم", "جامعات / مدارس / معاهد",
+      "شحن / استيراد / طيران / مطارات", "بنوك / جهات حكومية / سفارات", "نقل / اتصالات / خدمات"
+    ];
+
+    const KingGuardrails = (() => {
+      const matrix = {
+        owner: new Set(["SALE_CREATE","STOCK_ADD","DEBT_ADD","DEBT_PAY","STAFF_INVITE","BACKUP_EXPORT","BACKUP_RESTORE","SUB_DECIDE"]),
+        staff: new Set(["SALE_CREATE","STOCK_ADD","DEBT_ADD"]),
+        admin: new Set(["SUB_DECIDE"])
+      };
+      const str = (v, n) => { const s = String(v || "").trim(); if (!s) throw new Error(`حقل ${n} مطلوب.`); return s; };
+      const num = (v, n, allowZero = false) => { const x = Number(v); if (!Number.isFinite(x) || (allowZero ? x < 0 : x <= 0)) throw new Error(`قيمة ${n} غير صالحة.`); return x; };
+      const assertScope = (recTenant, activeTenant) => { if (!recTenant || recTenant !== activeTenant) throw new Error("رفض أمني: تعارض في عزل بيانات المنشأة."); };
+      const assertPerm = (role, act) => { if (!matrix[role]?.has(act)) throw new Error(`صلاحية مرفوضة للدور (${role}).`); };
+      const ns = (tenantId) => ({
+        tenantId: str(tenantId, "tenantId"),
+        key: `KING_AI_T_${str(tenantId, "tenantId")}_V1`,
+        prevKey: `KING_AI_T_${str(tenantId, "tenantId")}_PREV_V1`,
+        subKey: "KING_AI_PLATFORM_SUBS_V1"
+      });
+      return { str, num, assertScope, assertPerm, ns };
+    })();
+
+    const KingSupabaseBridge = (() => {
+      const Q_KEY = "KING_AI_SYNC_Q_V1";
+      const readQ = () => { try { return JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch { return []; } };
+      const writeQ = (q) => localStorage.setItem(Q_KEY, JSON.stringify(q));
+      const enqueue = (table, payload, idempotencyKey, tenantId) => {
+        const q = readQ();
+        if (q.some(i => i.idempotencyKey === idempotencyKey)) return;
+        q.push({ table, payload, idempotencyKey, tenantId });
+        writeQ(q);
+      };
+      async function flush(cfg) {
+        if (!cfg.sbUrl || !cfg.sbKey) return { ok: false, pending: readQ().length };
+        const q = readQ(), rem = [];
+        for (const item of q) {
+          try {
+            const r = await fetch(`${cfg.sbUrl.replace(/\/$/,"")}/rest/v1/${item.table}`, {
+              method: "POST",
+              headers: { apikey: cfg.sbKey, Authorization: `Bearer ${cfg.sbKey}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({ ...item.payload, tenant_id: item.tenantId, idempotency_key: item.idempotencyKey })
+            });
+            if (!r.ok) rem.push(item);
+          } catch { rem.push(item); }
+        }
+        writeQ(rem);
+        return { ok: rem.length === 0, pending: rem.length };
+      }
+      return { enqueue, flush, readQ };
+    })();
+
+    let activeTenant = localStorage.getItem("KING_AI_ACTIVE_TENANT") || "TENANT_DEMO_001";
+    const defaultState = (tid) => ({
+      schemaVersion: 1, tenantId: tid, sector: SECTORS[0], lang: "ar", role: "owner",
+      themePrimary: "#d4af37", geminiKey: "", sbUrl: "", sbKey: "",
+      sales: [], products: [], debts: [], staff: [], audit: [], blacklist: ["fraud-ref-000"]
+    });
+
+    function loadState() {
+      const n = KingGuardrails.ns(activeTenant);
+      try { return { ...defaultState(activeTenant), ...JSON.parse(localStorage.getItem(n.key) || "{}") }; }
+      catch { return defaultState(activeTenant); }
+    }
+    let state = loadState();
+
+    function readSubs() {
+      try { return JSON.parse(localStorage.getItem(KingGuardrails.ns(activeTenant).subKey) || "[]"); }
+      catch { return []; }
+    }
+    function writeSubs(list) { localStorage.setItem(KingGuardrails.ns(activeTenant).subKey, JSON.stringify(list)); }
+
+    function logAudit(action) { state.audit.unshift({ time: new Date().toLocaleString(), role: state.role, action }); state.audit = state.audit.slice(0, 100); }
+    function saveState() {
+      const n = KingGuardrails.ns(activeTenant);
+      state.tenantId = activeTenant;
+      localStorage.setItem(n.key, JSON.stringify(state));
+      renderAll();
+    }
+
+    function addSale() {
+      try {
+        KingGuardrails.assertPerm(state.role, "SALE_CREATE");
+        const item = KingGuardrails.str(saleItem.value, "الصنف");
+        const qty = KingGuardrails.num(saleQty.value, "الكمية");
+        const price = KingGuardrails.num(salePrice.value, "سعر البيع", true);
+        const cost = KingGuardrails.num(saleCost.value, "التكلفة", true);
+        const type = saleType.value === "debt" ? "debt" : "cash";
+        const customer = (saleCustomer.value || "عميل نقدي").trim();
+        const idem = `sale_${activeTenant}_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
+        const profit = (price - cost) * qty;
+        const rec = { tenantId: activeTenant, time: new Date().toLocaleString(), item, qty, price, cost, profit, type, ts: Date.now(), idem };
+        KingGuardrails.assertScope(rec.tenantId, activeTenant);
+        state.sales.unshift(rec);
+        if (type === "debt") state.debts.unshift({ id: Date.now(), tenantId: activeTenant, person: customer, kind: "receivable", remaining: price * qty, due: "" });
+        KingSupabaseBridge.enqueue("sales", { item_name: item, quantity: qty, sale_price: price, cost_price: cost, net_profit: profit, payment_type: type }, idem, activeTenant);
+        logAudit(`بيع: ${item}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function addProduct() {
+      try {
+        KingGuardrails.assertPerm(state.role, "STOCK_ADD");
+        const name = KingGuardrails.str(prodName.value, "الصنف");
+        const qty = KingGuardrails.num(prodQty.value, "الكمية", true);
+        const min = KingGuardrails.num(prodMin.value, "حد التنبيه", true);
+        state.products.unshift({ tenantId: activeTenant, name, qty, min, expiry: prodExpiry.value });
+        logAudit(`مخزون: ${name}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function addDebt() {
+      try {
+        KingGuardrails.assertPerm(state.role, "DEBT_ADD");
+        const person = KingGuardrails.str(debtPerson.value, "الجهة");
+        const total = KingGuardrails.num(debtTotal.value, "الإجمالي");
+        state.debts.unshift({ id: Date.now(), tenantId: activeTenant, person, kind: debtKind.value, remaining: total, due: debtDue.value });
+        logAudit(`دين: ${person}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function payDebt(id) {
+      try {
+        KingGuardrails.assertPerm(state.role, "DEBT_PAY");
+        const d = state.debts.find(x => x.id === id);
+        if (!d) return;
+        KingGuardrails.assertScope(d.tenantId, activeTenant);
+        const amt = KingGuardrails.num(prompt("المبلغ المسدد:", d.remaining), "المبلغ");
+        d.remaining = Math.max(0, d.remaining - amt);
+        logAudit(`تسديد: ${d.person} (${amt})`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function addStaff() {
+      try {
+        KingGuardrails.assertPerm(state.role, "STAFF_INVITE");
+        const name = KingGuardrails.str(staffName.value, "الموظف");
+        state.staff.push({ name, perm: staffPerm.value });
+        logAudit(`تفويض: ${name}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function submitSubscription() {
+      try {
+        const org = KingGuardrails.str(subOrg.value, "المنشأة");
+        const ref = KingGuardrails.str(subRef.value, "المرجع").toLowerCase();
+        if (state.blacklist.includes(ref)) throw new Error("المرجع محظور.");
+        const subs = readSubs();
+        if (subs.some(s => String(s.ref).toLowerCase() === ref)) throw new Error("رقم المرجع مكرر.");
+        subs.unshift({ tenantId: activeTenant, org, tier: subTier.value, cycle: subCycle.value, method: subMethod.value, ref, status: "قيد المراجعة" });
+        writeSubs(subs);
+        logAudit(`طلب اشتراك: ${org}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function decideSub(i, status) {
+      try {
+        KingGuardrails.assertPerm(state.role, "SUB_DECIDE");
+        const subs = readSubs();
+        if (!subs[i]) return;
+        subs[i].status = status;
+        writeSubs(subs);
+        logAudit(`اعتماد ${subs[i].org}: ${status}`);
+        saveState();
+      } catch (e) { alert(e.message); }
+    }
+
+    function exportBackup() {
+      try {
+        KingGuardrails.assertPerm(state.role, "BACKUP_EXPORT");
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `king-ai-${activeTenant}-${Date.now()}.json`;
+        a.click();
+      } catch (e) { alert(e.message); }
+    }
+
+    function restoreBackup(e) {
+      try {
+        KingGuardrails.assertPerm(state.role, "BACKUP_RESTORE");
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            if (p.schemaVersion !== 1) throw new Error("إصدار غير متوافق.");
+            KingGuardrails.assertScope(p.tenantId, activeTenant);
+            const n = KingGuardrails.ns(activeTenant);
+            localStorage.setItem(n.prevKey, JSON.stringify(state));
+            state = { ...defaultState(activeTenant), ...p, tenantId: activeTenant };
+            logAudit("استعادة نسخة آمنة");
+            saveState();
+          } catch (err) { alert(err.message); }
+        };
+        r.readAsText(f);
+      } catch (err) { alert(err.message); }
+    }
+
+    function applyTheme(hex) { state.themePrimary = hex; saveState(); }
+    function saveCloudConfig() { state.geminiKey = geminiKey.value.trim(); state.sbUrl = sbUrl.value.trim(); state.sbKey = sbKey.value.trim(); saveState(); }
+
+    async function syncNow() {
+      const res = await KingSupabaseBridge.flush(state);
+      syncBadge.textContent = `طابور: ${res.pending}`;
+      alert(res.ok ? "تمت المزامنة السحابية." : `المتبقي في الطابور: ${res.pending}`);
+    }
+
+    async function askAI() {
+      const q = aiInput.value.trim();
+      if (!q) return;
+      chatBox.innerHTML += `<div class="msg user">${q}</div>`;
+      aiInput.value = "";
+      const summary = {
+        tenantId: activeTenant, sector: state.sector,
+        profit: state.sales.reduce((a, b) => a + b.profit, 0),
+        lowStock: state.products.filter(p => p.qty <= p.min).map(p => p.name),
+        openDebts: state.debts.filter(d => d.remaining > 0).length
+      };
+      let reply = `تحليل (${activeTenant}): الربح ${summary.profit} | نواقص: ${summary.lowStock.join("، ") || "لا يوجد"} | ديون مفتوحة: ${summary.openDebts}`;
+      if (state.geminiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `أجب بدقة دون اختلاق من هذه البيانات فقط: ${JSON.stringify(summary)} | السؤال: ${q}` }] }] })
+          });
+          const data = await res.json();
+          reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || reply;
+        } catch {}
+      }
+      chatBox.innerHTML += `<div class="msg">${reply}</div>`;
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+      saveState();
+    }
+
+    function renderAll() {
+      document.documentElement.style.setProperty("--primary", state.themePrimary);
+      tenantInput.value = activeTenant;
+      sectorBadge.textContent = state.sector;
+      roleSelect.value = state.role;
+      geminiKey.value = state.geminiKey;
+      sbUrl.value = state.sbUrl;
+      sbKey.value = state.sbKey;
+      syncBadge.textContent = `طابور: ${KingSupabaseBridge.readQ().length}`;
+
+      const hideP = state.role === "staff";
+      const now = Date.now();
+      const sumP = (ms) => state.sales.filter(s => now - s.ts < ms).reduce((a, b) => a + b.profit, 0);
+      kpiDay.textContent = hideP ? "مخفي" : sumP(86400000);
+      kpiMonth.textContent = hideP ? "مخفي" : sumP(2592000000);
+      kpiYear.textContent = hideP ? "مخفي" : sumP(31536000000);
+      kpiDebt.textContent = state.debts.reduce((a, b) => a + b.remaining, 0);
+      document.querySelectorAll(".profit-col").forEach(el => el.classList.toggle("hidden", hideP));
+
+      salesBody.innerHTML = state.sales.slice(0, 25).map(s => `<tr><td>${s.time}</td><td>${s.item}</td><td>${s.qty}</td><td>${s.type}</td><td class="profit-col ${hideP?"hidden":""}">${s.profit}</td></tr>`).join("");
+      invBody.innerHTML = state.products.map(p => `<tr><td>${p.name}</td><td>${p.qty}</td><td>${p.expiry||"-"}</td><td><span class="pill ${p.qty<=p.min?"bad":"ok"}">${p.qty<=p.min?"منخفض":"جيد"}</span></td></tr>`).join("");
+      debtsBody.innerHTML = state.debts.map(d => `<tr><td>${d.person}</td><td>${d.kind==="receivable"?"لنا":"علينا"}</td><td>${d.remaining}</td><td>${d.due||"-"}</td><td><button onclick="payDebt(${d.id})">تسديد</button></td></tr>`).join("");
+      staffList.textContent = state.staff.length ? state.staff.map(s => `${s.name} (${s.perm})`).join(" | ") : "لا يوجد موظفون مفوضون.";
+      auditBody.innerHTML = state.audit.slice(0, 20).map(a => `<tr><td>${a.time}</td><td>${a.role}</td><td>${a.action}</td></tr>`).join("");
+
+      const subs = readSubs().filter(s => state.role === "admin" || s.tenantId === activeTenant);
+      subBody.innerHTML = subs.map((s, i) => `
+        <tr><td>${s.org}</td><td>${s.tier} (${s.cycle})</td><td>${s.method}</td><td>${s.ref}</td>
+        <td><span class="pill ${s.status==="معتمد"?"ok":"warn"}">${s.status}</span></td>
+        <td><button class="ok" onclick="decideSub(${i},'معتمد')">معتمد</button> <button class="danger" onclick="decideSub(${i},'مرفوض')">رفض</button></td></tr>
+      `).join("");
+    }
+
+    sectorSelect.innerHTML = SECTORS.map(s => `<option>${s}</option>`).join("");
+    sectorSelect.value = state.sector;
+    sectorSelect.onchange = () => { state.sector = sectorSelect.value; saveState(); };
+    roleSelect.onchange = () => { state.role = roleSelect.value; saveState(); };
+    tenantInput.onchange = () => {
+      activeTenant = KingGuardrails.str(tenantInput.value, "معرّف المنشأة");
+      localStorage.setItem("KING_AI_ACTIVE_TENANT", activeTenant);
+      state = loadState();
+      renderAll();
+    };
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll("section").forEach(sec => sec.classList.add("hidden"));
+        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+      };
+    });
+
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+    renderAll();
+  </script>
+</body>
+</html>
